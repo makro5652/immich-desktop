@@ -71,6 +71,15 @@ package builds from source with your system's Qt:
 yay -S immich-desktop   # or any other AUR helper
 ```
 
+### macOS (build from source)
+
+With [Homebrew](https://brew.sh) installed, this installs Qt and the build tools,
+builds the app into `build-macos/`, and starts it (`--no-build` just starts it):
+
+```bash
+./run-macos.sh
+```
+
 ### Other packages
 
 Grab Windows (`.exe` / `.msi`), Linux `.deb`, or AppImage (`x86_64` / `aarch64`)
