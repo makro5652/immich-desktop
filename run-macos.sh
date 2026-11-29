@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and start immich desktop on macOS with Homebrew's Qt.
+# Build immich desktop with Homebrew's Qt, install it to ~/Applications and start it.
 set -euo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,11 +26,21 @@ if [[ "${1:-}" != "--no-build" ]]; then
     cmake --build "$build_directory" --parallel
 fi
 
-executable="$build_directory/immich"
-if [[ ! -x "$executable" ]]; then
-    echo "immich was not found. Run this script without --no-build first." >&2
+bundle="$build_directory/immich.app"
+if [[ ! -d "$bundle" ]]; then
+    echo "immich.app was not found. Run this script without --no-build first." >&2
     exit 1
 fi
 
+# A fixed place keeps the Dock icon and the login item pointing at the same app.
+installed="$HOME/Applications/immich.app"
+if [[ "${1:-}" != "--no-build" ]]; then
+    echo "Installing to $installed..."
+    osascript -e 'quit app id "app.immich.desktop"' >/dev/null 2>&1 || true
+    mkdir -p "$HOME/Applications"
+    rm -rf "$installed"
+    ditto "$bundle" "$installed"
+fi
+
 echo "Starting immich..."
-exec "$executable"
+open "$installed"

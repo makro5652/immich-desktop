@@ -5,6 +5,7 @@
 #include "core/ThemeManager.h"
 #include "ui/DownloadJob.h"
 #include "ui/GridZoom.h"
+#include "ui/TileHostAccessibility.h"
 #include "ui/IconUtils.h"
 #include "ui/TileImageScheduler.h"
 #include "ui/TileNavigation.h"
@@ -253,6 +254,7 @@ LibraryPage::LibraryPage(ThemeManager *themeManager, ImmichClient *client,
             [this](int steps) { setTileSize(GridZoom::step(m_tileSize, steps)); });
 
     m_timelineHost->setObjectName(QStringLiteral("timelineHost"));
+    markAsTileHost(m_timelineHost);
     m_timelineHost->setAcceptDrops(true);
     m_timelineHost->installEventFilter(this);
     // Hover preview via GStreamer + QVideoSink software frames. Still disabled

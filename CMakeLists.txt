@@ -90,6 +90,8 @@ set(IMMICH_SOURCES
     src/ui/TileImageScheduler.h
     src/ui/TileNavigation.cpp
     src/ui/TileNavigation.h
+    src/ui/TileHostAccessibility.cpp
+    src/ui/TileHostAccessibility.h
     src/ui/TileSelection.cpp
     src/ui/TileSelection.h
     src/ui/pages/AboutPage.cpp
@@ -164,11 +166,26 @@ set(IMMICH_SOURCES
 # *executable* targets. MinGW does not merge .rsrc from static libraries into
 # the PE, which left immich.exe with an empty resource table and no app icon.
 qt_add_library(immich_app STATIC ${IMMICH_SOURCES})
-qt_add_executable(immich WIN32
+qt_add_executable(immich WIN32 MACOSX_BUNDLE
     src/main.cpp
     resources/resources.qrc
 )
 target_link_libraries(immich PRIVATE immich_app)
+
+if(APPLE)
+    # A real .app gives macOS a stable Dock icon, name and notification identity.
+    target_sources(immich PRIVATE resources/immich.icns)
+    set_source_files_properties(resources/immich.icns PROPERTIES
+        MACOSX_PACKAGE_LOCATION Resources
+    )
+    set_target_properties(immich PROPERTIES
+        MACOSX_BUNDLE_BUNDLE_NAME "immich"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "app.immich.desktop"
+        MACOSX_BUNDLE_ICON_FILE "immich.icns"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    )
+endif()
 
 if(WIN32)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

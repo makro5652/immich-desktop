@@ -17,6 +17,8 @@ private:
     static QString launchCommand();
     static QString registryValueName();
     static QString desktopFilePath();
+    static QString launchAgentLabel();
+    static QString launchAgentPath();
 };
 
 } // namespace Aurora

@@ -12,6 +12,7 @@
 #include "ui/FontLoader.h"
 #include "ui/MainWindow.h"
 #include "ui/MainWindowHost.h"
+#include "ui/TileHostAccessibility.h"
 
 #include <QApplication>
 #include <QFont>
@@ -49,6 +50,8 @@ int main(int argc, char *argv[])
     else
         QGuiApplication::setDesktopFileName(QStringLiteral("immich-desktop"));
 #endif
+
+    Aurora::installTileHostAccessibility();
 
     Aurora::Localization localization;
     localization.initialize(Aurora::AppSettings().loadLanguage());

@@ -57,7 +57,7 @@ QString AutoStart::desktopFilePath()
 
 bool AutoStart::isSupported()
 {
-#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     return true;
 #else
     return false;
@@ -82,6 +82,8 @@ bool AutoStart::isEnabled()
     return !contents.contains(QStringLiteral("Hidden=true"), Qt::CaseInsensitive) &&
            !contents.contains(QStringLiteral("X-GNOME-Autostart-enabled=false"),
                               Qt::CaseInsensitive);
+#elif defined(Q_OS_MACOS)
+    return QFile::exists(launchAgentPath());
 #else
     return false;
 #endif
@@ -147,10 +149,65 @@ bool AutoStart::setEnabled(bool enabled)
     out << QStringLiteral("Hidden=false\n");
     file.close();
     return true;
+#elif defined(Q_OS_MACOS)
+    const QString path = launchAgentPath();
+    if (!enabled) {
+        if (QFile::exists(path) && !QFile::remove(path)) {
+            errorSlot() = QCoreApplication::translate("AutoStart",
+                                                      "Could not remove autostart entry.");
+            return false;
+        }
+        return true;
+    }
+
+    // Launch through LaunchServices when running from an .app so the Dock treats it normally.
+    QStringList arguments;
+    const QString exe = QCoreApplication::applicationFilePath();
+    const int bundleEnd = exe.indexOf(QStringLiteral(".app/Contents/MacOS/"));
+    if (bundleEnd > 0)
+        arguments << QStringLiteral("/usr/bin/open") << QStringLiteral("-a")
+                  << exe.left(bundleEnd + 4) << QStringLiteral("--args");
+    else
+        arguments << exe;
+    arguments << QStringLiteral("--autostart");
+
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        errorSlot() = QCoreApplication::translate("AutoStart",
+                                                  "Could not create autostart entry.");
+        return false;
+    }
+    QTextStream out(&file);
+    out << QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                          "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
+                          "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+                          "<plist version=\"1.0\">\n<dict>\n"
+                          "    <key>Label</key>\n    <string>%1</string>\n"
+                          "    <key>ProgramArguments</key>\n    <array>\n")
+               .arg(launchAgentLabel());
+    for (const QString &argument : arguments)
+        out << QStringLiteral("        <string>%1</string>\n").arg(argument.toHtmlEscaped());
+    out << QStringLiteral("    </array>\n"
+                          "    <key>RunAtLoad</key>\n    <true/>\n"
+                          "</dict>\n</plist>\n");
+    file.close();
+    return true;
 #else
     Q_UNUSED(enabled);
     return false;
 #endif
+}
+
+QString AutoStart::launchAgentLabel()
+{
+    return QStringLiteral("app.immich.desktop.autostart");
+}
+
+QString AutoStart::launchAgentPath()
+{
+    return QDir::home().filePath(
+        QStringLiteral("Library/LaunchAgents/%1.plist").arg(launchAgentLabel()));
 }
 
 } // namespace Aurora

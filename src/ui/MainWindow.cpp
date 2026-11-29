@@ -74,14 +74,50 @@ protected:
     void mousePressEvent(QMouseEvent *event) override
     {
         if (event->button() == Qt::LeftButton) {
-            if (auto *handle = window()->windowHandle())
-                handle->startSystemResize(m_edges);
+            auto *handle = window()->windowHandle();
+            // macOS has no system resize for frameless windows; resize by hand there.
+            m_manualResize = !handle || !handle->startSystemResize(m_edges);
+            m_pressPos = event->globalPosition().toPoint();
+            m_pressGeometry = window()->geometry();
         }
         QWidget::mousePressEvent(event);
     }
 
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        if (!m_manualResize || !(event->buttons() & Qt::LeftButton)) {
+            QWidget::mouseMoveEvent(event);
+            return;
+        }
+        const QPoint delta = event->globalPosition().toPoint() - m_pressPos;
+        const QSize minimum = window()->minimumSize();
+        QRect geometry = m_pressGeometry;
+        if (m_edges & Qt::LeftEdge)
+            geometry.setLeft(qMin(geometry.left() + delta.x(),
+                                  geometry.right() - minimum.width() + 1));
+        if (m_edges & Qt::RightEdge)
+            geometry.setRight(qMax(geometry.right() + delta.x(),
+                                   geometry.left() + minimum.width() - 1));
+        if (m_edges & Qt::TopEdge)
+            geometry.setTop(qMin(geometry.top() + delta.y(),
+                                 geometry.bottom() - minimum.height() + 1));
+        if (m_edges & Qt::BottomEdge)
+            geometry.setBottom(qMax(geometry.bottom() + delta.y(),
+                                    geometry.top() + minimum.height() - 1));
+        window()->setGeometry(geometry);
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        m_manualResize = false;
+        QWidget::mouseReleaseEvent(event);
+    }
+
 private:
     Qt::Edges m_edges;
+    bool m_manualResize = false;
+    QPoint m_pressPos;
+    QRect m_pressGeometry;
 };
 
 MainWindow::MainWindow(ThemeManager *themeManager, UpdateManager *updateManager,
@@ -352,6 +388,15 @@ MainWindow::MainWindow(ThemeManager *themeManager, UpdateManager *updateManager,
     }
 
     setupTrayIcon();
+    qApp->installEventFilter(this);
+#ifdef Q_OS_MACOS
+    // Clicking the Dock icon while the window sits in the menu bar brings it back.
+    connect(qApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+                if (state == Qt::ApplicationActive && !isVisible())
+                    raiseToFront();
+            });
+#endif
 
     auto *quitShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q), this);
     quitShortcut->setContext(Qt::ApplicationShortcut);
@@ -378,14 +423,26 @@ void MainWindow::setupTrayIcon()
     menu->addAction(tr("Quit"), this, &MainWindow::quitApplication);
     m_trayIcon->setContextMenu(menu);
 
+#ifndef Q_OS_MACOS
+    // On macOS a click on the menu bar icon opens the menu; raising too would steal it.
     connect(m_trayIcon, &QSystemTrayIcon::activated, this,
             [this](QSystemTrayIcon::ActivationReason reason) {
                 if (reason == QSystemTrayIcon::Trigger ||
                     reason == QSystemTrayIcon::DoubleClick)
                     raiseToFront();
             });
+#endif
 
     m_trayIcon->show();
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    // Dock "Quit", Cmd+Q from the app menu and logout arrive as QEvent::Quit;
+    // they must not be swallowed by close-to-tray or macOS cannot log out.
+    if (watched == qApp && event->type() == QEvent::Quit)
+        m_forceQuit = true;
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::raiseToFront()

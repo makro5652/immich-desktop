@@ -74,7 +74,9 @@ yay -S immich-desktop   # or any other AUR helper
 ### macOS (build from source)
 
 With [Homebrew](https://brew.sh) installed, this installs Qt and the build tools,
-builds the app into `build-macos/`, and starts it (`--no-build` just starts it):
+builds `immich.app`, installs it to `~/Applications` and starts it
+(`--no-build` just starts the installed app). Settings → Appearance can then start
+it at login (a LaunchAgent in `~/Library/LaunchAgents`).
 
 ```bash
 ./run-macos.sh

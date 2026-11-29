@@ -3,6 +3,7 @@
 #include "core/AppSettings.h"
 #include "ui/FolderPaths.h"
 #include "ui/GridZoom.h"
+#include "ui/TileHostAccessibility.h"
 #include "ui/IconUtils.h"
 #include "ui/TileImageScheduler.h"
 #include "ui/TileNavigation.h"
@@ -393,6 +394,7 @@ ExplorePage::ExplorePage(ThemeManager *themeManager, ImmichClient *client, QWidg
     m_collectionScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_collectionHost = new QWidget;
     m_collectionHost->setObjectName(QStringLiteral("timelineHost"));
+    markAsTileHost(m_collectionHost);
     m_collectionScroll->setWidget(m_collectionHost);
     new ScrollToTopButton(m_collectionScroll);
     m_collectionScroll->viewport()->installEventFilter(this);

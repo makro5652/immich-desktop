@@ -104,3 +104,14 @@ target_link_libraries(TileSelectionTest PRIVATE
 )
 
 add_test(NAME TileSelectionTest COMMAND TileSelectionTest)
+
+qt_add_executable(TileHostAccessibilityTest
+    TileHostAccessibilityTest.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/TileHostAccessibility.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/TileHostAccessibility.h
+)
+target_include_directories(TileHostAccessibilityTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(TileHostAccessibilityTest PRIVATE Qt6::Widgets Qt6::Test)
+add_test(NAME TileHostAccessibilityTest COMMAND TileHostAccessibilityTest)
+set_tests_properties(TileHostAccessibilityTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
